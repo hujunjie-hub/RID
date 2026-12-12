@@ -1,0 +1,41 @@
+# Build output
+*.o
+*.obj
+*.d
+*.crf
+*.lst
+*.htm
+*.dep
+*.axf
+*.hex
+*.bin
+*.elf
+*.map
+*.iex
+*.lnp
+*.scvd
+
+# Keil MDK
+*.uvguix.*
+*.bak
+JLinkLog.txt
+EventRecorderStub.scvd
+RTE/
+
+# STM32CubeIDE / Eclipse
+Debug/
+Release/
+.settings/
+*.launch
+.metadata/
+
+# IAR
+*.ewt
+DebugLog/
+
+# VS Code
+.vscode/
+
+# System files
+Thumbs.db
+Desktop.ini
