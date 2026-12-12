@@ -1,15 +1,79 @@
-# RID
+# RID — UAV Remote Identification System
 
-STM32 project: RID
+面向无人机的运行识别（Remote Identification / Operational Identification）软硬件系统设计项目。
 
-## Project Structure
+> 当前阶段：**Engineering SPEC v0.1 — 需求与架构基线**
+>
+> 主控基线：**Espressif ESP32-S31**。推荐首版评估 ESP32-S31-WROOM-1U-N16R16V（外接天线、16 MB Flash + 16 MB PSRAM）；该系列资料仍标注为预发布版本，投板前必须复核正式数据手册、供货状态、SDK 支持与射频认证。
 
-- `spec/` - project specifications
+## 项目目标
 
-## Toolchain
+构建一个可独立安装、可与飞控集成、可扩展不同监管地区协议的无人机 RID 子系统，覆盖：
 
-- STM32
+- 广播式运行识别：BLE / Wi-Fi 广播。
+- 网络式运行识别：蜂窝网络优先，具备缓存与断点恢复。
+- 飞控数据接入：UART / MAVLink 2，支持独立 GNSS 作为备用数据源。
+- 身份、位置、速度、运行状态、精度与时间信息管理。
+- 运行日志、设备自检、故障告警、防篡改与安全升级。
+- 面向中国 GB 46750-2025 的双链路架构，并为 FAA Part 89 / ASTM F3411 与 EU Direct Remote Identification 预留独立协议配置。
 
-## Getting Started
+## 文档导航
 
-TODO: add build and flash instructions.
+| 文档 | 内容 |
+|---|---|
+| [系统 SPEC](docs/SPEC.md) | 产品目标、法规基线、功能与非功能需求、接口、验收条件 |
+| [系统架构](docs/ARCHITECTURE.md) | 硬件/软件分层、数据流、状态机、故障处理 |
+| [协议设计](docs/PROTOCOL.md) | GB 46750-2025 数据包、字段编码、国际协议适配边界 |
+| [硬件设计要求](docs/HARDWARE.md) | ESP32-S31、蜂窝通信、GNSS、存储、电源、天线与 PCB |
+| [测试计划](docs/TEST_PLAN.md) | 单元、集成、射频、环境、可靠性与合规验证 |
+| [开发路线图](docs/ROADMAP.md) | 原型、EVT、DVT、认证准备与交付物 |
+
+## 核心架构原则
+
+1. **双链路**：广播链路与网络链路分离实现，统一使用规范化 RID 数据模型。
+2. **协议适配**：法规数据模型、编码器、无线承载和网络接口分层，不能把某一地区协议写死在业务层。
+3. **数据可信**：每个字段保留来源、时间戳、有效性和精度；不以旧值冒充实时值。
+4. **飞控解耦**：RID 不参与姿态/位置控制闭环；故障通过状态接口告警，由飞控按安全策略处理。
+5. **失效可见**：自检、链路故障、GNSS 失效、篡改和存储故障均可诊断、记录并告警。
+6. **安全默认开启**：运行识别功能不得提供普通用户可关闭的飞行中关闭开关。
+
+## 重要法规基线
+
+- 中国：GB 46750-2025《民用无人驾驶航空器系统运行识别规范》，2026-05-01 实施。标准要求广播式与网络式运行识别并行、信息更新和发送间隔不大于 1 s、滚动存储不少于 120 飞行小时等。
+- 中国 UOM 对接：民航局 2026 年第 5 号公告明确新生产无人机自 2026-05-01 起应符合 GB 46750-2025 并向 UOM 直接发送网络式运行识别信息；实际接口参数需以 UOM 平台发布的对接规范为准。
+- 美国：14 CFR Part 89；标准无人机与 Remote ID Broadcast Module 的字段集合不同，必须使用不同 profile。
+- 欧盟：Delegated Regulation (EU) 2019/945 与 EN 4709-002:2023 Direct Remote Identification。EU 直接广播兼容性不能仅凭支持 BLE 5.x 就宣称满足，需验证移动设备可接收性和适用的完整标准要求。
+
+法规资料链接见各设计文档的参考资料。本文档是工程设计基线，不构成型式认可、无线电认证或法律合规声明。
+
+## 当前明确的设计决策
+
+- 主控：ESP32-S31。
+- 首版优先验证：ESP32-S31-WROOM-1U 外接天线版本。
+- 中国市场架构：BLE/Wi-Fi 广播 + 蜂窝网络上报；不以 Wi-Fi Internet 接入代替 GB 46750-2025 规定的网络链路类型。
+- 飞控数据：MAVLink 2 over UART 为首选适配接口。
+- GNSS：优先使用飞控 GNSS 数据，独立 GNSS 作为 RID 自主运行与交叉校验来源。
+- 日志：独立非易失存储，按 1 Hz 设计容量，覆盖至少 120 飞行小时；日志不提供普通用户手动删除入口。
+
+## 尚待项目输入确认
+
+- 首发国家/地区及目标无人机类别（微型、轻型、小型、中型、大型）。
+- 飞控 MAVLink 消息集与遥控站位置数据来源。
+- 蜂窝网络制式、频段、运营商和 SIM/eSIM 方案。
+- GNSS 接收机型号、天线形式与精度等级。
+- 具体 ESP32-S31 模组订货型号及正式版可获得性。
+- UOM 设备注册、鉴权、网络上报接口和测试环境。
+
+## 目录
+
+```text
+RID/
+├── README.md
+└── docs/
+    ├── SPEC.md
+    ├── ARCHITECTURE.md
+    ├── PROTOCOL.md
+    ├── HARDWARE.md
+    ├── TEST_PLAN.md
+    └── ROADMAP.md
+```
